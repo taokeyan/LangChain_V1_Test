@@ -50,7 +50,9 @@ class LoggerManager:
             # 每个日志文件允许的最大字节数，到达上限会触发日志滚动
             maxBytes=Config.MAX_BYTES,
             # 最多保留的历史备份日志文件数量
-            backupCount=Config.BACKUP_COUNT
+            backupCount=Config.BACKUP_COUNT,
+            # Windows 默认编码多为 GBK，中文会乱码，必须显式使用 UTF-8
+            encoding="utf-8",
         )
         # 设置该处理器的日志级别为 DEBUG
         handler.setLevel(logging.DEBUG)

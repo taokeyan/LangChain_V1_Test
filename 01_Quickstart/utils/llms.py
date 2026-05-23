@@ -22,7 +22,7 @@ MODEL_CONFIGS = {
         # LLM 服务的基础 URL
         "base_url": "https://nangeai.top/v1",
         # 调用该服务所需的 API Key
-        "api_key": "sk-zDeTqLS5dd2gnH3hXcaGbdEvp78RHHA30IiuiXsYfhHnDeRO",
+        "api_key": "sk-4QEmCM08dVPdjZOiPYILqCjdmZVJOhhnYhnSnO06l8Eov4dX",
         # 对话模型名称
         "chat_model": "deepseek-v3.2",
         # 向量嵌入模型名称
@@ -44,9 +44,9 @@ MODEL_CONFIGS = {
         # DashScope 兼容模式的基础 URL
         "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
         # DashScope 的 API Key
-        "api_key": "sk-f718953877a84432436888b43b1bd8843026e2e5",
+        "api_key": "sk-7b7eaea29bc948a58f5d0edc55d7ce3e",
         # 对话模型名称
-        "chat_model": "qwen-turbo-latest",
+        "chat_model": "qwen3.6-plus",
         # 向量嵌入模型名称
         "embedding_model": "text-embedding-v1"
     },
@@ -56,16 +56,16 @@ MODEL_CONFIGS = {
         "base_url": "http://localhost:11434/v1",
         # 兼容 OpenAI 协议时需要传一个伪 API Key，这里固定写死
         "api_key": "ollama",
-        # 使用的本地 LLaMA 对话模型
-        "chat_model": "llama3.1:8b",
-        # 使用的本地嵌入模型名称
-        "embedding_model": "nomic-embed-text:latest"
+        # 需支持 tool calling（deepseek-r1:8b 不支持 tools）
+        "chat_model": "gpt-oss:20b",
+        # 嵌入模型（Agent 示例未使用；有 nomic-embed-text 时可替换）
+        "embedding_model": "gpt-oss:20b"
     }
 }
 
 
 # 默认的 LLM 类型，未指定时优先使用该类型
-DEFAULT_LLM_TYPE = "openai"
+DEFAULT_LLM_TYPE = "qwen"
 # 默认温度为 0，使模型输出更稳定、更可控
 DEFAULT_TEMPERATURE = 0
 
@@ -100,9 +100,12 @@ def initialize_llm(llm_type: str = DEFAULT_LLM_TYPE) -> tuple[ChatOpenAI, OpenAI
         config = MODEL_CONFIGS[llm_type]
 
         # 对 ollama 类型做特殊处理
+        request_timeout = 30
         if llm_type == "ollama":
             # 使用兼容 OpenAI 协议的方式时，需要设置 OPENAI_API_KEY 环境变量
             os.environ["OPENAI_API_KEY"] = "NA"
+            # 本地大模型 + 多轮 tool call 较慢，默认 30s 易超时
+            request_timeout = 180
 
         # 创建对话 LLM 实例
         llm_chat = ChatOpenAI(
@@ -115,7 +118,8 @@ def initialize_llm(llm_type: str = DEFAULT_LLM_TYPE) -> tuple[ChatOpenAI, OpenAI
             # 控制模型输出的随机性，这里使用统一默认值
             temperature=DEFAULT_TEMPERATURE,
             # 设置单次调用的超时时间（秒），避免长时间阻塞
-            timeout=30,
+            timeout=request_timeout,
+            model_kwargs={"extra_body":{"enable_thinking":False}},
             # 设置失败时的最大重试次数，提高稳定性
             max_retries=2
         )
@@ -132,8 +136,14 @@ def initialize_llm(llm_type: str = DEFAULT_LLM_TYPE) -> tuple[ChatOpenAI, OpenAI
             deployment=config["embedding_model"]
         )
 
-        # 记录成功初始化的日志，包含当前使用的 llm_type
-        logger.info(f"成功初始化 {llm_type} LLM")
+        # 记录当前运行使用的模型与服务地址，便于在 app.log 中排查配置
+        logger.info(
+            "当前运行模型: 类型=%s, 对话模型=%s, 嵌入模型=%s, 服务地址=%s",
+            llm_type,
+            config["chat_model"],
+            config["embedding_model"],
+            config["base_url"],
+        )
         # 返回对话模型和嵌入模型两个实例
         return llm_chat, llm_embedding
 

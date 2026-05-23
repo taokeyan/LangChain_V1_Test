@@ -1,4 +1,4 @@
-# LangChain 最新版本 V1.x 中 RAG(检索增强生成)
+ # LangChain 最新版本 V1.x 中 RAG(检索增强生成)
 
 ## 1、案例介绍
 

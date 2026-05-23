@@ -1,15 +1,18 @@
 # 导入操作系统模块，用于处理文件路径、环境变量等与操作系统相关的功能
 import os
-
+from pathlib import Path
 
 
 # Author:@南哥AGI研习社 (B站 or YouTube 搜索“南哥AGI研习社”)
+
+# 项目根目录（01_Quickstart），与终端当前工作目录无关
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 # 定义一个统一配置类，用于集中管理项目中的所有常量配置
 class Config:
     # 配置日志文件路径，用于持久化存储应用运行日志
-    LOG_FILE = "logfile/app.log"
+    LOG_FILE = str(BASE_DIR / "logfile" / "app.log")
     # 如果日志文件所在的目录不存在，则自动创建目录，确保日志写入不会因路径缺失而报错
     if not os.path.exists(os.path.dirname(LOG_FILE)):
         os.makedirs(os.path.dirname(LOG_FILE))
@@ -23,4 +26,7 @@ class Config:
     # - "qwen"：调用阿里通义千问大模型
     # - "oneapi"：通过 OneAPI 方案调用其支持的各类模型
     # - "ollama"：调用本地部署的开源大模型（如通过 Ollama 服务）
-    LLM_TYPE = "openai"
+    LLM_TYPE = "qwen"
+    # 配置 prompt 文件路径（基于 BASE_DIR，避免从其他目录运行 agent.py 时找不到文件）
+    SYSTEM_PROMPT_TMPL = str(BASE_DIR / "prompt" / "system_prompt_tmpl.md")
+    HUMAN_PROMPT_TMPL = str(BASE_DIR / "prompt" / "human_prompt_tmpl.md")
